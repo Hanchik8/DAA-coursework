@@ -1,37 +1,39 @@
 public class DecreasingFunctions {
-    public static void printOnce(int n) {
+
+    // Function 1: T(n) = T(n - 1) + 1
+    public static void fun1(int n) {
         if (n > 0) {
             System.out.println(n);
-            printOnce(n - 1);
+            fun1(n - 1);
         }
     }
 
-    public static void printNTimes(int n) {
+    // Function 2: T(n) = T(n - 1) + n
+    public static void fun2(int n) {
         if (n > 0) {
-            for (int loopIndex = 0; loopIndex < n; loopIndex++) {
+            for (int i = 0; i < n; i++) {
                 System.out.println(n);
             }
-
-            printNTimes(n - 1);
+            fun2(n - 1);
         }
     }
 
-    public static void printWithDoublingLoop(int n) {
+    // Function 3: T(n) = T(n - 1) + log n
+    public static void fun3(int n) {
         if (n > 0) {
-            for (long loopValue = 1; loopValue < n; loopValue *= 2) {
+            for (int i = 1; i < n; i = i * 2) {
                 System.out.println(n);
             }
-
-            printWithDoublingLoop(n - 1);
+            fun3(n - 1);
         }
     }
 
-    public static void callTwice(int n) {
+    // Function 4: T(n) = 2T(n - 1) + 1
+    public static void fun4(int n) {
         if (n > 0) {
             System.out.println(n);
-
-            callTwice(n - 1);
-            callTwice(n - 1);
+            fun4(n - 1);
+            fun4(n - 1);
         }
     }
 }

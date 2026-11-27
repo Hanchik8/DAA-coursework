@@ -1,29 +1,31 @@
 public class DividingFunctions {
-    public static void printOnce(int n) {
+
+    // Function 1: T(n) = T(n / 2) + 1
+    public static void fun1(int n) {
         if (n > 1) {
             System.out.println(n);
-            printOnce(n / 2);
+            fun1(n / 2);
         }
     }
 
-    public static void printNTimes(int n) {
+    // Function 2: T(n) = T(n / 2) + n
+    public static void fun2(int n) {
         if (n > 1) {
-            for (int loopIndex = 0; loopIndex < n; loopIndex++) {
+            for (int i = 0; i < n; i++) {
                 System.out.println(n);
             }
-
-            printNTimes(n / 2);
+            fun2(n / 2);
         }
     }
 
-    public static void callTwiceWithLoop(int n) {
+    // Function 3: T(n) = 2T(n / 2) + n
+    public static void fun3(int n) {
         if (n > 1) {
-            for (int loopIndex = 0; loopIndex < n; loopIndex++) {
+            for (int i = 0; i < n; i++) {
                 System.out.println(n);
             }
-
-            callTwiceWithLoop(n / 2);
-            callTwiceWithLoop(n / 2);
+            fun3(n / 2);
+            fun3(n / 2);
         }
     }
 }

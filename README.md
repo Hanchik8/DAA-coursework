@@ -1,384 +1,417 @@
-# DAA coursework
+DAA Coursework - Recurrence Relations and Master Theorem
 
-## Recurrence Relations and Master Theorem
+This repo has my solutions for the DAA coursework on recurrence relations and the Master Theorem.
+Task 1 is about decreasing functions: T(n) = aT(n - b) + f(n).
+Task 2 is about dividing functions: T(n) = aT(n / b) + f(n).
 
-This coursework analyzes four decreasing functions and three dividing functions. For each function, I explain the work done in one call, write its recurrence, solve it, and check the result using the appropriate theorem or expansion rule.
+The Java files are in code/, and the hand-drawn recursion trees are in images/.
+Everywhere below, log means log base 2, and basic operations (like println or checking if) take constant time O(1).
 
-The project title follows the assignment. The GitHub repository is named `DAA-coursework` because repository names cannot contain spaces. This follows [GitHub's naming rules](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-new-repository).
 
-## Assumptions
+TASK 1: DECREASING FUNCTIONS
 
-`T(n)` represents the running time for input size `n`. I count each print, comparison, and arithmetic operation as constant work, as in the assignment. Actual console speed is not what the analysis measures.
+Master Theorem for decreasing functions
 
-All logarithms are base 2. I use `Theta` for a tight bound, meaning the upper and lower bounds have the same growth rate. Each result also gives the corresponding Big-O bound.
+The general form is:
 
-A base call takes a positive constant time `c`, even though it prints nothing. The decreasing functions stop at `n = 0`. The dividing functions stop at `n <= 1`. Equations such as `+1` and `+n` are simplified cost models; they leave out constant factors and smaller terms.
-
-Recursion depth means the number of edges from the first call to a base call. The number of stack frames on that path is depth plus one. For the dividing calculations, I first use `n = 2^L` to avoid rounding. Java uses integer division, and I discuss that below.
-
-## Task 1. Decreasing functions
-
-### The rule for decreasing recurrences
-
-The required form is:
-
-```text
+```
 T(n) = aT(n - b) + f(n)
 ```
 
-Here, `a` is the number of recursive calls, `b` is the fixed amount removed from the input, and `f(n)` is the work outside those calls. In this task, `b = 1`.
+Here:
+- a is the number of recursive calls (a > 0)
+- b is how much n decreases by in each call (b > 0)
+- f(n) is the work done outside the recursive calls (usually O(n^k) for k >= 0, or log n)
 
-The classical dividing Master Theorem does not directly apply to `n - b`. For this task, I use the decreasing expansion rule. Expanding the recurrence gives:
+To know which case applies, we just look at a:
 
-```text
-T(n) = aT(n - b) + f(n)
-     = a^2 T(n - 2b) + a f(n - b) + f(n)
-     = a^h T(n - hb) + sum from i = 0 to h - 1 of a^i f(n - ib)
+- Case 1 (a < 1): T(n) = O(f(n)) = O(n^k). The work shrinks fast, so the first call dominates.
+- Case 2 (a = 1): T(n) = O(n * f(n)). For f(n) = n^k this gives O(n^(k + 1)), and for f(n) = log n it gives O(n log n). There is only one branch going down n/b levels, so we add up the work over all levels.
+- Case 3 (a > 1): T(n) = O(n^k * a^(n/b)), or tightly Theta(a^(n/b)) when f(n) is constant or polynomial, because the number of calls grows exponentially with depth.
+
+
+Function 1: T(n) = T(n - 1) + 1
+
+```
+void fun(int n) {
+    if (n > 0) {
+        System.out.println(n);
+        fun(n - 1);
+    }
+}
 ```
 
-With a base case at `n <= 0`, the depth is `h = ceil(n / b)`. This formula explains the cases rather than relying on the dividing theorem's case numbers. The distinction is also discussed in the [MIT notes on recurrences](https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/1869dbf640ded6b31f1bd369d2001ef5_MIT6_006S20_r03.pdf).
+a = 1, b = 1, f(n) = 1 (k = 0).
 
-For fixed `b > 0`, constant positive base cost, and nonnegative local work of the form `Theta(n^k)`, `k >= 0`, or `Theta(1 + log n)`, the cases are:
+How the recurrence comes from the code:
+If n > 0, it prints n once (constant work = 1) and makes one recursive call fun(n - 1), which takes T(n - 1). When n reaches 0, it stops in constant time T(0) = 1. So T(n) = T(n - 1) + 1.
 
-| Decreasing case | Condition | Result |
-| --- | --- | --- |
-| D1 | 0 < a < 1 | Theta(f(n)) |
-| D2 | a = 1 | Add the work over the decreasing input sizes |
-| D3 | a > 1 | Theta(a^(n/b)) |
+Step-by-step solution:
 
-D1 is an algebraic case, because a fraction cannot be the number of recursive calls. None of the given functions uses it. In D2, polynomial work `n^k` sums to `Theta(n^(k+1))`, while logarithmic work sums to `Theta(n log n)`.
-
-In D3, there are exponentially many small calls near the bottom. For example, with `b = 1`, the expansion can be rewritten as:
-
-```text
-T(n) = a^n [c + sum from j = 1 to n of f(j) / a^j]
 ```
-
-For polynomial or logarithmic `f`, the sum stays bounded as `n` grows, so the result is `Theta(a^n)`. These case rules are not a claim about every possible `f(n)`; faster-growing work would need a separate analysis.
-
-### Function 1. T(n) = T(n - 1) + 1
-
-Code: `DecreasingFunctions.printOnce`.
-
-The function prints once and then calls itself with `n - 1`. There is one recursive call, so `a = 1`. The input decreases by one, so `b = 1`. The local work is constant, represented by `f(n) = 1`.
-
-```text
 T(n) = T(n - 1) + 1
-     = T(n - 2) + 2
+     = T(n - 2) + 1 + 1 = T(n - 2) + 2
      = T(n - 3) + 3
-     = T(0) + n
-     = c + n
+     ...
+     = T(n - k) + k
+
+Stop at n - k = 0 -> k = n:
+T(n) = T(0) + n = 1 + n = O(n)
 ```
 
-The tree is a single chain. At each non-base level there is one call and constant local work. The chain has `n` edges and `n + 1` calls including the base case.
+Recursion depth: n (for example, n = 4 goes 4 -> 3 -> 2 -> 1 -> 0, which is 4 steps and 5 calls in total).
 
-![Decreasing function 1 recursion tree](images/decreasing-1.svg)
+![Task 1 Function 1](images/IMG_20261127_211814.jpg)
 
-For `n = 4`, the printed values are `4, 3, 2, 1`. The call with `n = 0` returns without printing.
+Master Theorem case: a = 1, so Case 2 applies. With k = 0, T(n) = O(n^(0 + 1)) = O(n).
 
-Decreasing case D2 applies. With `k = 0`, adding constant work over `n` calls gives `Theta(n)`. This matches the manual result `c + n`.
+Final complexity: O(n), tight bound Theta(n).
 
-**Time complexity: O(n), with tight bound Theta(n).** Depth is `n`, so the extra recursive stack space is `Theta(n)`.
+Comparison: manual substitution gives 1 + n = O(n), which is the same result as Case 2 of the theorem.
 
-### Function 2. T(n) = T(n - 1) + n
 
-Code: `DecreasingFunctions.printNTimes`.
+Function 2: T(n) = T(n - 1) + n
 
-The loop runs `n` times, then the function makes one call with `n - 1`. Therefore, `a = 1`, `b = 1`, and `f(n) = n` in the simplified model.
+```
+void fun(int n) {
+    if (n > 0) {
+        for (int i = 0; i < n; i++) {
+            System.out.println(n);
+        }
+        fun(n - 1);
+    }
+}
+```
 
-```text
+a = 1, b = 1, f(n) = n (k = 1).
+
+How the recurrence comes from the code:
+When n > 0, the for loop runs n times and prints n each time (work = n). After the loop finishes, it makes one recursive call fun(n - 1). Base case is T(0) = 1. Together this gives T(n) = T(n - 1) + n.
+
+Step-by-step solution:
+
+```
 T(n) = T(n - 1) + n
      = T(n - 2) + (n - 1) + n
      = T(n - 3) + (n - 2) + (n - 1) + n
-     = c + 1 + 2 + ... + n
-     = c + n(n + 1) / 2
+     ...
+     = T(0) + 1 + 2 + ... + (n - 1) + n
+     = 1 + n(n + 1) / 2
+     = 1 + (n^2 + n) / 2
 ```
 
-There is one call at each level. At level `i`, the input size and the local loop work are both `n - i`, until the base case. The depth is `n`.
+Recursion depth: n.
 
-![Decreasing function 2 recursion tree](images/decreasing-2.svg)
+![Task 1 Function 2](images/IMG_20261127_211847.jpg)
 
-For `n = 4`, the function prints 4 four times, 3 three times, 2 twice, and 1 once. This is `4 + 3 + 2 + 1 = 10` prints.
+Master Theorem case: a = 1, so Case 2 applies. Since f(n) = n (k = 1), T(n) = O(n^(1 + 1)) = O(n^2).
 
-Decreasing case D2 applies with `k = 1`. Summing linear work over decreasing sizes gives `Theta(n^2)`. The formula `n(n + 1) / 2` gives the same result.
+Final complexity: O(n^2), tight bound Theta(n^2).
 
-**Time complexity: O(n^2), with tight bound Theta(n^2).** Extra stack space is `Theta(n)`.
+Comparison: both manual substitution (1 + n(n + 1)/2) and Case 2 give O(n^2).
 
-### Function 3. T(n) = T(n - 1) + log n
 
-Code: `DecreasingFunctions.printWithDoublingLoop`.
+Function 3: T(n) = T(n - 1) + log n
 
-The loop counter takes the values `1, 2, 4, 8, ...` while it is smaller than `n`. Doubling the counter makes the loop logarithmic. However, the recursive argument is still `n - 1`, not `n / 2`.
+```
+void fun(int n) {
+    if (n > 0) {
+        for (int i = 1; i < n; i = i * 2) {
+            System.out.println(n);
+        }
+        fun(n - 1);
+    }
+}
+```
 
-Here, `a = 1`, `b = 1`, and the dominant local work is `f(n) = log n`. The actual loop makes `ceil(log n)` iterations for positive `n`. At `n = 1` it makes none, but the guard and recursive call still take constant work. More precisely, local time is `Theta(1 + log n)`.
+a = 1, b = 1, f(n) = log n.
 
-Using the assignment's logarithmic cost model:
+How the recurrence comes from the code:
+In the loop, i starts at 1 and doubles each time (1, 2, 4, 8, ...) while i < n, so the loop takes log n steps. After that, the function still calls fun(n - 1), reducing n by 1. With T(0) = 1, we get T(n) = T(n - 1) + log n.
 
-```text
+Step-by-step solution:
+
+```
 T(n) = T(n - 1) + log n
      = T(n - 2) + log(n - 1) + log n
-     = c + log 1 + log 2 + ... + log n
-     = c + log(n!)
+     ...
+     = T(0) + log 1 + log 2 + ... + log n
+     = 1 + log(1 * 2 * ... * n)
+     = 1 + log(n!)
 ```
 
-For an upper bound, each term is at most `log n`, so the sum is at most `n log n`. For a lower bound, at least half of the terms have an argument at least `n / 2`. Their sum is at least `(n / 2) log(n / 2)`. Together, these bounds give `Theta(n log n)`. Rounding loop counts and adding the constant work of each call do not change this bound.
+Bounding log(n!):
+- Upper bound: each of the n terms is <= log n, so log(n!) <= n log n.
+- Lower bound: the top n/2 terms are each >= log(n/2), so log(n!) >= (n/2) log(n/2) = Omega(n log n).
+So log(n!) = Theta(n log n).
 
-The tree is a chain of depth `n`. At level `i`, there is one call of size `n - i`, with local time `Theta(1 + log(n - i))` for a positive input.
+Recursion depth: n.
 
-![Decreasing function 3 recursion tree](images/decreasing-3.svg)
+![Task 1 Function 3](images/IMG_20261127_211923.jpg)
 
-For `n = 4`, the loops at sizes `4, 3, 2, 1` print `2, 2, 1, 0` times. The full output is `4, 4, 3, 3, 2`, giving five prints. The diagrams count actual prints, not the constant guard and call work.
+Master Theorem case: a = 1, so Case 2 applies. Multiplying n levels by f(n) = log n gives O(n * f(n)) = O(n log n).
 
-Decreasing case D2 applies to logarithmic work. Summing that work gives `Theta(n log n)`, matching the manual upper and lower bounds.
+Final complexity: O(n log n), tight bound Theta(n log n).
 
-**Time complexity: O(n log n), with tight bound Theta(n log n).** Extra stack space is `Theta(n)`.
+Comparison: manual substitution gave 1 + log(n!) = O(n log n), matching Case 2.
 
-### Function 4. T(n) = 2T(n - 1) + 1
 
-Code: `DecreasingFunctions.callTwice`.
+Function 4: T(n) = 2T(n - 1) + 1
 
-The function prints once and makes two calls with `n - 1`. Both calls are executed, even though their arguments are equal. Therefore, `a = 2`, `b = 1`, and `f(n) = 1`.
+```
+void fun(int n) {
+    if (n > 0) {
+        System.out.println(n);
+        fun(n - 1);
+        fun(n - 1);
+    }
+}
+```
 
-```text
+a = 2, b = 1, f(n) = 1 (k = 0).
+
+How the recurrence comes from the code:
+When n > 0, it prints n once (work = 1) and calls fun(n - 1) twice (2T(n - 1)). When n <= 0, it returns in constant time T(0) = 1. So T(n) = 2T(n - 1) + 1.
+
+Step-by-step solution:
+
+```
 T(n) = 2T(n - 1) + 1
-     = 4T(n - 2) + 3
-     = 8T(n - 3) + 7
+     = 2(2T(n - 2) + 1) + 1   = 2^2 T(n - 2) + 2 + 1
+     = 2^3 T(n - 3) + 4 + 2 + 1
+     ...
+     = 2^k T(n - k) + (2^(k - 1) + ... + 2 + 1)
      = 2^k T(n - k) + (2^k - 1)
-     = 2^n c + (2^n - 1)
+
+Stop at n - k = 0 -> k = n:
+T(n) = 2^n * T(0) + 2^n - 1
+     = 2^n + 2^n - 1
+     = 2^(n + 1) - 1
 ```
 
-The number of calls doubles at every level:
+Recursion depth: n. Each path from root to leaf has length n, and the number of calls doubles at every level (1, 2, 4, ..., 2^n).
 
-| Level | Calls | Input per call | Prints at the level |
-| --- | --- | --- | --- |
-| 0 | 1 | n | 1 |
-| 1 | 2 | n - 1 | 2 |
-| i < n | 2^i | n - i | 2^i |
-| n | 2^n | 0 | 0, but each base call takes constant time |
+![Task 1 Function 4](images/IMG_20261127_212008.jpg)
 
-There are `1 + 2 + ... + 2^(n-1) = 2^n - 1` prints and `2^(n+1) - 1` total calls. The height is `n`.
+Master Theorem case: a = 2 > 1, so Case 3 applies. With b = 1 and k = 0, T(n) = O(n^0 * 2^(n/1)) = O(2^n).
 
-![Decreasing function 4 recursion tree](images/decreasing-4.svg)
+Final complexity: O(2^n), tight bound Theta(2^n).
 
-For `n = 3`, depth-first execution prints `3, 2, 1, 1, 2, 1, 1`. Seven nodes print, and eight base calls print nothing.
+Comparison: manual substitution gives 2^(n + 1) - 1 = O(2^n), which matches Case 3.
 
-Decreasing case D3 applies because `a = 2 > 1` and the local work is constant. It gives `Theta(2^n)`, which agrees with the expansion.
 
-**Time complexity: O(2^n), with tight bound Theta(2^n).** Extra stack space is only `Theta(n)`: the two branches run one after the other, so the whole tree is not kept on the stack at once.
+Comparison of the four decreasing functions
 
-### Comparison of the decreasing functions
+```
+Function 1: T(n) = T(n - 1) + 1      | a=1, b=1, f(n)=1     | depth=n | Case 2 | O(n)
+Function 2: T(n) = T(n - 1) + n      | a=1, b=1, f(n)=n     | depth=n | Case 2 | O(n^2)
+Function 3: T(n) = T(n - 1) + log n  | a=1, b=1, f(n)=log n | depth=n | Case 2 | O(n log n)
+Function 4: T(n) = 2T(n - 1) + 1     | a=2, b=1, f(n)=1     | depth=n | Case 3 | O(2^n)
+```
 
-| Function | Time | Depth | Decreasing case |
-| --- | --- | --- | --- |
-| 1 | Theta(n) | n | D2, constant work |
-| 2 | Theta(n^2) | n | D2, linear work |
-| 3 | Theta(n log n) | n | D2, logarithmic work |
-| 4 | Theta(2^n) | n | D3, two calls |
+All four functions have the same depth n because n goes down by 1 each step. From fastest to slowest for large n: Function 1 (O(n)), Function 3 (O(n log n)), Function 2 (O(n^2)), and Function 4 (O(2^n)). Heavier loops make the polynomial time larger, while adding a second recursive call makes it exponential.
 
-All four functions have the same depth, but their total work differs. For large `n`, their growth from slowest to fastest is Function 1, Function 3, Function 2, then Function 4. Depth alone is not enough to determine time complexity.
 
-## Task 2. Dividing functions
+TASK 2: DIVIDING FUNCTIONS
 
-### Master Theorem for dividing recurrences
+Master Theorem for dividing functions
 
-The required form is:
+The general form is:
 
-```text
+```
 T(n) = aT(n / b) + f(n)
 ```
 
-Here, `a >= 1` counts the recursive calls, `b > 1` is the division factor, and `f(n)` is the local work. Both `a` and `b` are fixed constants. Define `p = log_b a`. In the basic three cases:
+Here:
+- a is the number of recursive subproblems (a >= 1)
+- b is the factor by which n is divided (b > 1)
+- f(n) is the work done outside the recursive calls
 
-| Case | Condition | Result |
-| --- | --- | --- |
-| 1 | f(n) = O(n^(p - epsilon)) for some epsilon > 0 | Theta(n^p) |
-| 2 | f(n) = Theta(n^p) | Theta(n^p log n) |
-| 3 | f(n) = Omega(n^(p + epsilon)), and a f(n/b) <= c f(n) for some fixed 0 < c < 1 | Theta(f(n)) |
+To decide which case applies, compute n^(log_b a) and compare it with f(n):
 
-Case 1 is dominated by the leaves. In Case 2, the levels have comparable work. Case 3 is dominated by the top levels; its extra condition ensures that the work decreases geometrically. I use the case definitions from the [MIT Master Theorem notes](https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/1869dbf640ded6b31f1bd369d2001ef5_MIT6_006S20_r03.pdf).
+- Case 1: if f(n) = O(n^(log_b a - eps)) for some eps > 0 (f(n) grows polynomially slower), then T(n) = Theta(n^(log_b a)). Leaves dominate.
+- Case 2: if f(n) = Theta(n^(log_b a)) (same growth rate), then T(n) = Theta(n^(log_b a) * log n). All levels do roughly equal work.
+- Case 3: if f(n) = Omega(n^(log_b a + eps)) for some eps > 0 (f(n) grows polynomially faster) and a * f(n/b) <= c * f(n) for some c < 1 and large n, then T(n) = Theta(f(n)). Root dominates.
 
-For a recursion tree, level `i` has `a^i` calls of size `n / b^i`. Its work is `a^i f(n / b^i)`. The height is `log_b n` when the sizes reach 1 exactly. Base calls also contribute constant time each.
+For the recursion trees below, I assume n = 2^k so n divides evenly down to 1. For other integers, Java integer division gives height floor(log2(n)), which does not change the Big-O result.
 
-### Function 1. T(n) = T(n/2) + 1
 
-Code: `DividingFunctions.printOnce`.
+Function 1: T(n) = T(n / 2) + 1
 
-One value is printed, followed by one call with `n / 2`. Therefore, `a = 1`, `b = 2`, and `f(n) = 1`.
-
-```text
-T(n) = T(n/2) + 1
-     = T(n/4) + 2
-     = T(n/8) + 3
-     = T(n/2^k) + k
+```
+void fun(int n) {
+    if (n > 1) {
+        System.out.println(n);
+        fun(n / 2);
+    }
+}
 ```
 
-The base size is 1, so `n / 2^k = 1` and `k = log n`. Thus `T(n) = c + log n`.
+a = 1, b = 2, f(n) = 1.
 
-| Level | Calls | Input per call | Local work at the level |
-| --- | --- | --- | --- |
-| 0 | 1 | n | 1 |
-| i < L | 1 | n / 2^i | 1 |
-| L = log n | 1 | 1 | Constant base work, no prints |
+How the recurrence comes from the code:
+If n > 1, it prints n once (work = 1) and calls fun(n / 2) once (T(n / 2)). When n <= 1, it stops in constant time T(1) = 1. So T(n) = T(n / 2) + 1.
 
-![Dividing function 1 recursion tree](images/dividing-1.svg)
+![Task 2 Function 1](images/IMG_20261127_212102.jpg)
 
-For `n = 8`, the calls have sizes `8, 4, 2, 1`. Only the first three print. There are three edges and four calls.
+Levels (calls, input size, work):
 
-For the Master Theorem, `p = log_2 1 = 0`, so `n^p = 1`. The local work has the same growth as 1, which is Case 2. The result is `Theta(log n)`, matching the expansion and tree.
-
-**Time complexity: O(log n), with tight bound Theta(log n).** Depth is `log n` for powers of two, and extra stack space is `Theta(log n)`.
-
-### Function 2. T(n) = T(n/2) + n
-
-Code: `DividingFunctions.printNTimes`.
-
-The loop prints `n` times, then makes one call with `n / 2`. Therefore, `a = 1`, `b = 2`, and `f(n) = n`.
-
-```text
-T(n) = T(n/2) + n
-     = T(n/4) + n/2 + n
-     = T(n/8) + n/4 + n/2 + n
-     = c + n + n/2 + n/4 + ... + 2
+```
+Level 0:          1 call,  size n,       work = 1
+Level 1:          1 call,  size n / 2,   work = 1
+Level 2:          1 call,  size n / 4,   work = 1
+Level i:          1 call,  size n / 2^i, work = 1
+Level k=log2(n):  1 call,  size 1,       work = 1 (base case)
 ```
 
-Let `L = log n`. This is a geometric sum:
+Height of tree: stops when n / 2^k = 1 -> 2^k = n -> k = log2(n). (For n = 8: 8 -> 4 -> 2 -> 1, height 3.)
 
-```text
-sum from i = 0 to L - 1 of n/2^i
-    = n(1 - (1/2)^L) / (1 - 1/2)
-    = 2n - 2
+Total work:
 
-T(n) = c + 2n - 2
+```
+T(n) = 1 + 1 + ... + 1 (log2(n) times) + T(1)
+     = log2(n) + 1
 ```
 
-| Level | Calls | Input per call | Local work at the level |
-| --- | --- | --- | --- |
-| 0 | 1 | n | n |
-| 1 | 1 | n/2 | n/2 |
-| i < L | 1 | n / 2^i | n / 2^i |
-| L | 1 | 1 | Constant base work, no prints |
+Master Theorem:
+n^(log_b a) = n^(log_2 1) = n^0 = 1.
+Since f(n) = 1 = Theta(1), Case 2 applies: T(n) = Theta(n^0 * log n) = Theta(log n).
 
-![Dividing function 2 recursion tree](images/dividing-2.svg)
+Final complexity: O(log n), tight bound Theta(log n).
 
-For `n = 8`, the non-base loops print `8 + 4 + 2 = 14` times. The depth is three. The loop at the root does most of the work.
+Comparison: recursion tree gives log2(n) + 1 = O(log n), which matches Case 2.
 
-For the Master Theorem, `p = 0` and `f(n) = n` grows polynomially faster than `n^0 = 1`. Case 3 applies with `epsilon = 1`. Its regularity condition holds because `a f(n/b) = n/2 <= (1/2) f(n)`, and `1/2 < 1`.
 
-The theorem gives `Theta(n)`, matching the geometric sum.
+Function 2: T(n) = T(n / 2) + n
 
-**Time complexity: O(n), with tight bound Theta(n).** Extra stack space is `Theta(log n)`.
-
-### Function 3. T(n) = 2T(n/2) + n
-
-Code: `DividingFunctions.callTwiceWithLoop`.
-
-The loop prints `n` times, then makes two calls with `n / 2`. Therefore, `a = 2`, `b = 2`, and `f(n) = n`.
-
-| Level | Calls | Input per call | Local work at the level |
-| --- | --- | --- | --- |
-| 0 | 1 | n | n |
-| 1 | 2 | n/2 | 2(n/2) = n |
-| 2 | 4 | n/4 | 4(n/4) = n |
-| i < L | 2^i | n / 2^i | n |
-| L = log n | n | 1 | Theta(n) total base work, no prints |
-
-![Dividing function 3 recursion tree](images/dividing-3.svg)
-
-Every non-base level has total work `n`, and there are `L = log n` such levels. The `n` base calls together take `n c` time in the simplified model. Therefore:
-
-```text
-T(n) = n log n + n c
+```
+void fun(int n) {
+    if (n > 1) {
+        for (int i = 0; i < n; i++) {
+            System.out.println(n);
+        }
+        fun(n / 2);
+    }
+}
 ```
 
-The expansion gives the same answer:
+a = 1, b = 2, f(n) = n.
 
-```text
-T(n) = 2T(n/2) + n
-     = 4T(n/4) + 2n
-     = 8T(n/8) + 3n
-     = 2^k T(n/2^k) + kn
+How the recurrence comes from the code:
+When n > 1, the loop prints n times (work = n), and then it calls fun(n / 2) once. Base case is T(1) = 1. So T(n) = T(n / 2) + n.
+
+![Task 2 Function 2](images/IMG_20261127_212139.jpg)
+
+Levels (calls, input size, work):
+
+```
+Level 0:          1 call,  size n,       work = n
+Level 1:          1 call,  size n / 2,   work = n / 2
+Level 2:          1 call,  size n / 4,   work = n / 4
+Level i:          1 call,  size n / 2^i, work = n / 2^i
+Level k=log2(n):  1 call,  size 1,       work = 1 (base case)
 ```
 
-At `k = log n`, this becomes `n c + n log n`.
+Height of tree: k = log2(n).
 
-For `n = 8`, the first three levels each print eight times, giving 24 prints. The last level contains eight base calls. The height is three, and the total number of calls is 15.
+Total work (geometric sum):
 
-For the Master Theorem, `p = log_2 2 = 1`. Since `f(n) = n = Theta(n^p)`, Case 2 applies. It gives `Theta(n log n)`, matching both the tree and the expansion.
-
-**Time complexity: O(n log n), with tight bound Theta(n log n).** Extra stack space is `Theta(log n)` because the two branches execute sequentially.
-
-### Integer division and comparison
-
-For any positive integer input, the size at level `i` is `floor(n / 2^i)`, and the depth is `floor(log n)`. For example, `7 -> 3 -> 1` has depth two. Rounding does not change the asymptotic results. In Function 3, each non-base level still has total loop work between `n/2` and `n`, so the total remains `Theta(n log n)`.
-
-| Function | Time | Depth for positive n | Master Theorem case |
-| --- | --- | --- | --- |
-| 1 | Theta(log n) | floor(log n) | Case 2 |
-| 2 | Theta(n) | floor(log n) | Case 3 |
-| 3 | Theta(n log n) | floor(log n) | Case 2 |
-
-The three dividing functions have the same depth. Adding a loop changes constant work per call into linear work. Adding a second recursive call then makes the work at every non-base level equal for powers of two.
-
-The two tasks also show why the size change matters. `2T(n - 1) + 1` is exponential, while `2T(n/2) + n` is `Theta(n log n)`. Both make two calls, but dividing reaches the base case much sooner.
-
-## Java code and running examples
-
-The repository is organized as follows:
-
-```text
-README.md
-code/
-    DecreasingFunctions.java
-    DividingFunctions.java
-    RecurrenceDemo.java
-images/
-    decreasing-1.svg ... decreasing-4.svg
-    dividing-1.svg ... dividing-3.svg
+```
+T(n) = n + n/2 + n/4 + ... + 2 + 1
+     = n * (1 + 1/2 + 1/4 + ... + 1/n)
+     = n * (2 - 1/n)
+     = 2n - 1
 ```
 
-Compile from the repository folder:
+Master Theorem:
+n^(log_b a) = n^(log_2 1) = n^0 = 1.
+Here f(n) = n = Omega(n^(0 + 1)) with eps = 1, so f(n) is polynomially larger than 1.
+Regularity check: a * f(n/b) = 1 * (n/2) = (1/2) * n <= c * n holds for c = 1/2 < 1.
+So Case 3 applies: T(n) = Theta(f(n)) = Theta(n).
 
-```text
-javac -d build code/DecreasingFunctions.java code/DividingFunctions.java code/RecurrenceDemo.java
+Final complexity: O(n), tight bound Theta(n).
+
+Comparison: the geometric series from the tree sums to 2n - 1 = O(n), matching Case 3.
+
+
+Function 3: T(n) = 2T(n / 2) + n
+
+```
+void fun(int n) {
+    if (n > 1) {
+        for (int i = 0; i < n; i++) {
+            System.out.println(n);
+        }
+        fun(n / 2);
+        fun(n / 2);
+    }
+}
 ```
 
-Choose the group, function number, and input size:
+a = 2, b = 2, f(n) = n.
 
-```text
-java -cp build RecurrenceDemo decreasing 1 4
-java -cp build RecurrenceDemo decreasing 3 4
-java -cp build RecurrenceDemo dividing 3 8
+How the recurrence comes from the code:
+When n > 1, the loop prints n times (work = n), and then it makes two recursive calls fun(n / 2), giving 2T(n / 2). Base case is T(1) = 1. So T(n) = 2T(n / 2) + n.
+
+![Task 2 Function 3](images/IMG_20261127_212218.jpg)
+
+Levels (calls, input size, work):
+
+```
+Level 0:          1 call,    size n,       work = 1 * n = n
+Level 1:          2 calls,   size n / 2,   work = 2 * (n/2) = n
+Level 2:          4 calls,   size n / 4,   work = 4 * (n/4) = n
+Level i:          2^i calls, size n / 2^i, work = 2^i * (n / 2^i) = n
+Level k=log2(n):  n calls,   size 1,       work = n * 1 = n (base calls)
 ```
 
-Decreasing function numbers are 1 to 4, and dividing function numbers are 1 to 3. The runner accepts a nonnegative integer `n`. Function names match the analysis above.
+Height of tree: k = log2(n).
 
-The implementations keep the loops and recursive calls from the coursework. In the doubling loop I use a `long` counter to avoid `int` overflow. This does not change its doubling pattern or complexity.
+Total work:
+Each of the log2(n) non-base levels does work n, and the n base calls at the bottom add another n:
 
-Use small inputs for demonstrations. Large decreasing inputs can exhaust Java's call stack, and Decreasing Function 4 produces exponentially many lines of output. The analysis describes how the number of operations grows; it is not a reason to run the exponential example with a large input.
+```
+T(n) = n + n + ... + n (log2(n) times) + n
+     = n * log2(n) + n
+```
 
-## Checks
+Master Theorem:
+n^(log_b a) = n^(log_2 2) = n^1 = n.
+Since f(n) = n = Theta(n), Case 2 applies: T(n) = Theta(n log n).
 
-All three Java files compiled, and 70 local checks passed: 52 direct function checks, seven successful runner checks, and 11 invalid-argument checks. Output values and their order were checked, not just the line counts. The inputs included base cases, powers of two, and sizes such as 3 and 7 that use integer rounding.
+Final complexity: O(n log n), tight bound Theta(n log n).
 
-Some small counts that can be checked by hand are:
+Comparison: the recursion tree gives n log2(n) + n = O(n log n), matching Case 2.
 
-| Group | Function | Input n | Printed lines |
-| --- | --- | --- | --- |
-| Decreasing | 1 | 4 | 4 |
-| Decreasing | 2 | 4 | 10 |
-| Decreasing | 3 | 4 | 5 |
-| Decreasing | 4 | 4 | 15 |
-| Dividing | 1 | 8 | 3 |
-| Dividing | 2 | 8 | 14 |
-| Dividing | 3 | 8 | 24 |
 
-The diagram labels count prints. A base call has zero prints but still takes constant time, which is included in the recurrence analysis.
+Comparison of the three dividing functions
 
-## References
+```
+Function 1: T(n) = T(n/2) + 1   | a=1, b=2, f(n)=1 | height=log2(n) | Case 2 | O(log n)
+Function 2: T(n) = T(n/2) + n   | a=1, b=2, f(n)=n | height=log2(n) | Case 3 | O(n)
+Function 3: T(n) = 2T(n/2) + n  | a=2, b=2, f(n)=n | height=log2(n) | Case 2 | O(n log n)
+```
 
-- `Recurrence_Relations_Coursework.pdf`, the supplied coursework sheet. It contains the seven functions and submission requirements.
-- [MIT 6.006, Recitation 3, pages 5-6](https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/1869dbf640ded6b31f1bd369d2001ef5_MIT6_006S20_r03.pdf). Used to check recursion trees and Master Theorem cases.
-- [MIT Mathematics for Computer Science, Lecture 07: Recurrences](https://ocw.mit.edu/courses/6-1200j-mathematics-for-computer-science-spring-2024/mit6_1200j_s24_lec07.pdf). Used to check the repeated-call recurrence and exponential growth.
-- [Cornell CS 3110, Using the substitution and master methods](https://www.cs.cornell.edu/courses/cs3110/2009sp/recitations/rec20.html). Used for recurrence expansion and the distinction between iteration and the dividing Master Theorem.
+All three have height log2(n). Comparing Task 1 and Task 2: 2T(n - 1) + 1 is O(2^n), while 2T(n/2) + n is only O(n log n) even though both make two calls, because dividing by 2 reaches the base case in log2(n) steps instead of n.
 
-The calculations and small examples in this report come directly from the supplied functions. The references were used to check the methods.
+
+Running the code
+
+Files in code/:
+- DecreasingFunctions.java (Task 1 functions fun1 - fun4)
+- DividingFunctions.java (Task 2 functions fun1 - fun3)
+- Main.java (runs all 7 functions on small inputs)
+
+```
+javac -d build code/*.java
+java -cp build Main
+```
+
+
+References
+
+- Coursework sheet: Recurrence Relations and Master Theorem (DAA)
+- Cormen, Leiserson, Rivest, Stein - Introduction to Algorithms (CLRS), Chapter 4
+- Abdul Bari - Algorithms lectures (Recurrence Relations and Master Theorem for decreasing and dividing functions)
+- MIT OCW 6.006, Recitation 3 notes: https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/1869dbf640ded6b31f1bd369d2001ef5_MIT6_006S20_r03.pdf
+- Cornell CS 3110, Using the Substitution and Master Methods: https://www.cs.cornell.edu/courses/cs3110/2009sp/recitations/rec20.html
